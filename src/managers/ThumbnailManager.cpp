@@ -1,11 +1,22 @@
 #include "ThumbnailManager.hpp"
 #include "SettingsManager.hpp"
 
+#include <algorithm>
 #include <asp/fs.hpp>
 #include <Geode/utils/web.hpp>
 // #define DISABLE_FILE_CACHING 1
 
 using namespace geode::prelude;
+
+namespace {
+    std::filesystem::path toStdPath(asp::fs::PathView path) {
+        return std::filesystem::path(std::string_view(path));
+    }
+
+    std::filesystem::path toStdPath(asp::fs::Path const& path) {
+        return std::filesystem::path(std::string_view(path));
+    }
+}
 
 std::string_view format_as(ThumbnailManager::Quality quality) {
     switch (quality) {
@@ -29,7 +40,8 @@ ThumbnailManager::ThumbnailManager() {
         auto quality = static_cast<Quality>(qualityInt);
         GEODE_UNWRAP_INTO(uint64_t timestamp, val["lastAccess"].asInt());
 
-        if (!asp::fs::exists(getThumbnailPath(host, levelID, quality))) {
+        auto thumbPath = getThumbnailPath(host, levelID, quality);
+        if (!asp::fs::exists(asp::fs::PathView(thumbPath.string()))) {
             return Err("Cached file does not exist");
         }
 
@@ -57,15 +69,17 @@ ThumbnailManager::ThumbnailManager() {
 
     // remove stray files
     std::error_code ec;
-    for (auto const& dir : std::filesystem::directory_iterator(Mod::get()->getSaveDir() / "cache", ec)) {
-        for (auto const& f : std::filesystem::directory_iterator(dir, ec)) {
+    auto cacheRoot = toStdPath(Mod::get()->getSaveDir() / "cache");
+    for (auto const& dir : std::filesystem::directory_iterator(cacheRoot, ec)) {
+        for (auto const& f : std::filesystem::directory_iterator(dir.path(), ec)) {
+            auto fPath = f.path();
             bool referenced = std::ranges::any_of(m_fileCache,
                 [&](auto const& kv) {
-                    return getThumbnailPath(kv.second.host, kv.second.levelID, kv.second.quality) == f.path();
+                    return toStdPath(getThumbnailPath(kv.second.host, kv.second.levelID, kv.second.quality)) == fPath;
                 }
             );
             if (!referenced) {
-                std::filesystem::remove(f.path(), ec);
+                std::filesystem::remove(fPath, ec);
             }
         }
     }
@@ -172,7 +186,7 @@ ThumbnailManager::FetchFuture ThumbnailManager::fetchThumbnail(int32_t levelID, 
             #ifndef DISABLE_FILE_CACHING
             if (Settings::thumbnailFileCacheLimit() != 0) {
                 auto path = getThumbnailPath(levelID, quality);
-                auto writeRes = file::writeBinary(path, data);
+                auto writeRes = file::writeBinary(asp::fs::PathView(path.string()), data);
                 if (!writeRes) {
                     log::warn("Failed to write thumbnail {} to disk cache: {}", path, writeRes.unwrapErr());
                 } else {
@@ -254,18 +268,20 @@ std::filesystem::path ThumbnailManager::getThumbnailPath(int32_t levelID, Qualit
 }
 
 std::filesystem::path ThumbnailManager::getThumbnailPath(std::string_view api, int32_t levelID, Quality quality) {
-    return Mod::get()->getSaveDir()
+    auto p = Mod::get()->getSaveDir()
          / "cache"
          / fmt::to_string(std::hash<std::string_view>{}(api))
          / fmt::format("{}-{}.webp", levelID, quality);
+    return toStdPath(p);
 }
 
 std::filesystem::path const& ThumbnailManager::getCacheDirectory() {
     static std::filesystem::path path = (
         listenForSettingChanges<std::string>("level-thumbnails-api", [](std::string val) {
-            path = Mod::get()->getSaveDir() / "cache" / fmt::to_string(std::hash<std::string_view>{}(val));
+            auto p = Mod::get()->getSaveDir() / "cache" / fmt::to_string(std::hash<std::string_view>{}(val));
+            path = toStdPath(p);
         }),
-        Mod::get()->getSaveDir() / "cache" / fmt::to_string(std::hash<std::string_view>{}(Settings::thumbnailAPIBaseURL()))
+        toStdPath(Mod::get()->getSaveDir() / "cache" / fmt::to_string(std::hash<std::string_view>{}(Settings::thumbnailAPIBaseURL())))
     );
 
     std::error_code ec;
@@ -321,7 +337,7 @@ ThumbnailManager::ThumbnailKey ThumbnailManager::getThumbnailKey(int32_t levelID
 
 Result<CCImage*> ThumbnailManager::readImageFromFile(int32_t levelID, Quality quality) {
     auto path = getThumbnailPath(levelID, quality);
-    auto res = file::readBinary(path);
+    auto res = file::readBinary(asp::fs::PathView(path.string()));
     if (!res) {
         // delete the corrupted file from cache
         log::warn("Failed to read cached thumbnail '{}': {}", path, res.unwrapErr());

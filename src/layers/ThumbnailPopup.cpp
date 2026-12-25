@@ -1,6 +1,5 @@
 #include "ThumbnailPopup.hpp"
 #include <chrono>
-#include <dankmeme.argon/include/argon.hpp> // сверить путь заголовка актуального dankmeme.argon v2
 #include <fmt/format.h>
 #include <Geode/Geode.hpp>
 #include <Geode/cocos/textures/CCTextureCache.h>
@@ -427,7 +426,6 @@ inline std::string toAgoString(int timestamp) {
         return fmt::format("{} {}s ago", count, unit);
     };
     auto const doSemiAccurate = [] (auto normal_ago, auto localtime) {
-        // for customizability later on, right now it is just a passthrough
         return fmt::format("{}",normal_ago);
     };
     auto value = std::chrono::seconds(timestamp);
@@ -464,8 +462,6 @@ inline std::string toAgoString(int timestamp) {
     return "";
 }
 
-// adapted from
-// https://github.com/geode-sdk/geode/blob/2f390747385b2c7fcf15b606df10f87d671f3929/loader/src/server/Server.cpp#L262
 static Result<uint64_t> parseISOTimestamp(std::string str) {
 #ifdef GEODE_IS_WINDOWS
     std::stringstream ss(str);
@@ -497,8 +493,6 @@ static std::string readISOTimestamp(matjson::Value const& value) {
     auto timeStr = std::move(res).unwrap();
     auto timeRes = parseISOTimestamp(timeStr);
     if (!timeRes) {
-        //log::warn("{}", timeRes.unwrapErr());
-        //return "Unknown";
         return timeStr;
     }
 
@@ -532,8 +526,6 @@ void ThumbnailPopup::loadThumbnailInfo() {
     bg->setColor({0, 0, 0});
     bg->setOpacity(120);
     bg->setScale(0.5f);
-    //bg->setContentWidth(textArea->getScaledContentWidth()+10*2);
-    //bg->setContentHeight(textArea->getScaledContentHeight()+10*2);
     bg->setContentWidth(55);
     bg->setContentHeight(55);
     bg->setAnchorPoint({0, 0});
@@ -621,19 +613,14 @@ float clip(float n, float lower, float upper) {
 
 bool ThumbnailPopup::ccTouchBegan(CCTouch* pTouch, CCEvent* event){
     if (m_touches.size() == 1 && m_thumbnail){
-        //geode::log::info("this is where the second touch gets added");
-        //thank you matcool
         auto firstTouch = *m_touches.begin();
 
         auto firstLoc = firstTouch->getLocation();
         auto secondLoc = pTouch->getLocation();
 
         this->m_touchMidPoint = (firstLoc + secondLoc) / 2.f;
-        // save current zoom level
         this->m_initialScale = m_thumbnail->getScale();
-        // distance between the two touches
         this->m_initialDistance = firstLoc.getDistance(secondLoc);
-        // anchor point
         auto thumbnail = m_thumbnail;
         auto oldAnchor = thumbnail->getAnchorPoint();
         auto worldPos = thumbnail->convertToWorldSpace({0, 0});
@@ -645,25 +632,20 @@ bool ThumbnailPopup::ccTouchBegan(CCTouch* pTouch, CCEvent* event){
             thumbnail->getPositionY()+thumbnail->getScaledContentHeight()*-(oldAnchor.y-clip(newAnchorY,0,1))
         });
     }
-    //geode::log::info("touch added");
     m_touches.insert(pTouch);
     return true;
 }
 
 void ThumbnailPopup::ccTouchMoved(CCTouch* pTouch, CCEvent* event){
-    //geode::log::info("moved");
     if (m_touches.size() == 1){
-        //geode::log::info("single touch");
         CCNode* thumbnail = m_thumbnail;
         if (!thumbnail) return;
         thumbnail->setPosition(thumbnail->getPosition() + pTouch->getDelta());
     }
     if (m_touches.size() == 2){
         this->wasZooming = true;
-        //geode::log::info("double touch (EPIC!)");
         CCNode* thumbnail = m_thumbnail;
         if (!thumbnail) return;
-        //thank you matcool
         auto it = m_touches.begin();
         auto firstTouch = *it;
         ++it;
@@ -677,7 +659,6 @@ void ThumbnailPopup::ccTouchMoved(CCTouch* pTouch, CCEvent* event){
         auto const mult = this->m_initialDistance / distNow;
         auto zoom = clip(this->m_initialScale / mult, 0.2f, 6.5f);
         thumbnail->setScale(zoom);
-        //geode::log::info("zoom {}",zoom);
 
         auto centerDiff = this->m_touchMidPoint - center;
         thumbnail->setPosition(thumbnail->getPosition() - centerDiff);
@@ -706,12 +687,11 @@ void ThumbnailPopup::ccTouchEnded(CCTouch* pTouch, CCEvent* event){
         }
         wasZooming = false;
     }
-    //geode::log::info("ended");
 }
 
-void ThumbnailPopup::scrollWheel(float y, float x) {
+bool ThumbnailPopup::scrollWheel(float y, float x) {
     CCNode* thumbnail = m_thumbnail;
-    if (!thumbnail) return;
+    if (!thumbnail) return false;
 
     constexpr float zoomSpeed = 0.01f;
 
@@ -720,7 +700,7 @@ void ThumbnailPopup::scrollWheel(float y, float x) {
     newScale = clip(newScale, 0.25f, 6.f);
 
     if (std::abs(newScale - oldScale) < 0.0001f)
-        return;
+        return true;
 
     CCPoint mouseWorld = getMousePos();
     CCPoint localBefore = thumbnail->convertToNodeSpace(mouseWorld);
@@ -729,4 +709,5 @@ void ThumbnailPopup::scrollWheel(float y, float x) {
     CCPoint worldAfter = thumbnail->convertToWorldSpace(localBefore);
     CCPoint diff = mouseWorld - worldAfter;
     thumbnail->setPosition(thumbnail->getPosition() + diff);
+    return true;
 }

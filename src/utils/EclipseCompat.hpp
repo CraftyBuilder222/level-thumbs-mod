@@ -3,7 +3,6 @@
 #include <optional>
 #include <string_view>
 
-// TODO: сверить актуальный путь заголовка eclipse.eclipse-menu в /src/build-ios/geode-deps/eclipse.eclipse-menu
 namespace compat {
     struct EclipseToggler {
         struct EclipseSetting {

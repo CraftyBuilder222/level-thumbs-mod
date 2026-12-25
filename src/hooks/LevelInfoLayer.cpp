@@ -152,7 +152,7 @@ static void applyBlurPass(CCSprite* input, CCRenderTexture* output, CCGLProgram*
 
 class $modify(ThumbnailLevelInfoLayer, LevelInfoLayer) {
     struct Fields {
-        TaskHolder<ThumbnailManager::FetchResult> m_fetchListener;
+        async::TaskHolder<ThumbnailManager::FetchResult> m_fetchListener;
         CCSprite* m_background = nullptr;
     };
 

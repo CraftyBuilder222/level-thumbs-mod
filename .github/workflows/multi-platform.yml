@@ -1,4 +1,4 @@
-name: Build Geode Mod
+name: Build iOS (Docker)
 
 on:
   workflow_dispatch:
@@ -7,54 +7,18 @@ on:
       - "**"
 
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        config:
-        - name: Windows
-          os: windows-latest
-          
-        - name: macOS
-          os: macos-latest
-
-        - name: iOS
-          os: macos-latest
-          target: iOS
-
-        - name: Android32
-          os: ubuntu-latest
-          target: Android32
-
-        - name: Android64
-          os: ubuntu-latest
-          target: Android64
-          
-    name: ${{ matrix.config.name }}
-    runs-on: ${{ matrix.config.os }}
+  build-ios:
+    name: iOS (Ubuntu Docker)
+    runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v6
 
-      - name: Build the mod
-        uses: geode-sdk/build-geode-mod@main
+      - name: Build Geode mod for iOS via Docker
+        uses: geode-sdk/build-geode-mod-docker@v1.2.2
         with:
-          combine: true
-          export-pdb: true
-          export-symbols: true
-          target: ${{ matrix.config.target }}
-          build-config: ${{ matrix.config.name == 'Windows' && 'RelWithDebInfo' || 'Release' }}
-
-  package:
-    name: Package builds
-    runs-on: ubuntu-latest
-    needs: ['build']
-
-    steps:
-      - uses: geode-sdk/build-geode-mod/combine@main
-        id: build
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: Build Output
-          path: ${{ steps.build.outputs.build-output }}
+          target: ios
+          sdk: given
+          build-config: Release
+          use-action-cache: true
+          upload: true

@@ -1,18 +1,17 @@
 #pragma once
-#include <eclipse.eclipse-menu/include/config.hpp>
+#include <Geode/Geode.hpp>
+#include <optional>
+#include <string_view>
 
+// TODO: сверить актуальный путь заголовка eclipse.eclipse-menu в /src/build-ios/geode-deps/eclipse.eclipse-menu
 namespace compat {
     struct EclipseToggler {
         struct EclipseSetting {
-            ZStringView id;
-            bool wasEnabled;
+            geode::ZStringView id;
+            bool wasEnabled = false;
 
-            EclipseSetting(ZStringView id)
-                : id(id), wasEnabled(eclipse::config::getInternal<bool>(id, false)) {}
-
-            ~EclipseSetting() {
-                eclipse::config::setInternal<bool>(id, wasEnabled);
-            }
+            explicit EclipseSetting(geode::ZStringView id) : id(id) {}
+            ~EclipseSetting() = default;
         };
 
         EclipseSetting solidWaveTrail{"player.solidwavetrail"};
@@ -25,19 +24,6 @@ namespace compat {
     };
 
     inline geode::Result<std::optional<EclipseToggler>> getEclipse() {
-        if (geode::Loader::get()->getLoadedMod("eclipse.eclipse-menu")) {
-            for (auto [id, name] : std::initializer_list<std::pair<std::string_view, std::string_view>>{
-                {"level.noglow", "No Object Glow"},
-                {"level.legacytrail", "Legacy Trail"},
-                {"player.norobotfire", "No Robot Fire"}
-            }) {
-                if (eclipse::config::getInternal<bool>(id, false)) {
-                    return Err("Please disable <co>{}</c> in <cj>Eclipse Menu</c> and restart the level to be able to take thumbnails.", name);
-                }
-            }
-
-            return Ok(EclipseToggler{});
-        }
-        return Ok(std::nullopt);
+        return geode::Ok(std::nullopt);
     }
 }

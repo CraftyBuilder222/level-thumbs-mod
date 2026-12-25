@@ -25,7 +25,7 @@ void ThumbnailPopup::onOpenFolder(CCObject* sender) {
     Notification::create("Copied ID to clipboard.", nullptr)->show();
 }
 
-class EditNotePopup : public Popup, public TextInputDelegate {
+class EditNotePopup : public Popup {
 public:
     static EditNotePopup* create(std::string currentNote, Function<void(std::string)> onSubmit) {
         auto ret = new EditNotePopup();
@@ -35,11 +35,6 @@ public:
         }
         delete ret;
         return nullptr;
-    }
-
-    void textChanged(CCTextInputNode* input) override {
-        m_currentNote = input->getString();
-        m_charCountLabel->setString(fmt::format("{}/300", m_currentNote.size()).c_str());
     }
 
     bool init(std::string currentNote, Function<void(std::string)> onSubmit) {
@@ -80,14 +75,12 @@ public:
         textInput->setScale(0.7f);
         textInput->setAnchorPoint({0.f, 0.f});
         textInput->setLabelPlaceholderColor({200, 200, 200});
-        textInput->setDelegate(this);
-        textInput->addTextArea(TextArea::create("", "chatFont.fnt", 1.f, 280.f, {0.5f, 0.5f}, 20.f, true));
+        textInput->addTextArea(TextArea::create("", "chatFont.fnt", 1.f, 280.f, {0.5f, 0.5f}, 20.f, true, 0));
         m_mainLayer->addChildAtPosition(textInput, Anchor::Bottom, {0, 85});
         m_textInput = textInput;
 
         textInput->setString(m_currentNote);
 
-        // i love cocos
         auto hiddenButton = CCMenuItemExt::create([this](CCMenuItem*) {
             m_textInput->onClickTrackNode(!m_textInput->m_selected);
         });
@@ -97,6 +90,9 @@ public:
         auto submitBtn = Button::createWithNode(
             ButtonSprite::create("Submit"),
             [this](auto) {
+                if (m_textInput) {
+                    m_currentNote = m_textInput->getString();
+                }
                 if (m_onSubmit) m_onSubmit(std::move(m_currentNote));
                 this->onClose(nullptr);
             }
@@ -153,7 +149,7 @@ void ThumbnailPopup::openDiscordServerPopup(CCObject* sender) {
                         },
                         "Submission Rules",
                         "submission_rules.md",
-                        "OK","Submit"
+                        "OK", "Submit"
                     )->show();
                 } else {
                     if (btn2) runSubmissionLogic();
@@ -213,13 +209,11 @@ void ThumbnailPopup::runSubmissionLogic() {
     );
 }
 
-
 bool ThumbnailPopup::init(int id) {
     if (!Popup::init(395.f, 225.f, "GJ_square05.png"))
         return false;
 
     m_noElasticity = false;
-    auto winSize = CCDirector::sharedDirector()->getWinSize();
     this->setID("ThumbnailPopup");
 
     NineSlice* border = NineSlice::create("GJ_square07.png");
@@ -246,9 +240,7 @@ bool ThumbnailPopup::init(int id) {
     m_downloadBtn->setEnabled(true);
     m_downloadBtn->setVisible(!m_isPreview);
     m_downloadBtn->setColor({125,125,125});
-
     m_downloadBtn->setPosition({m_mainLayer->getContentSize().width - 5, 5});
-
     m_buttonMenu->addChild(m_downloadBtn);
 
     CCSprite* infoBtn = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
@@ -260,14 +252,11 @@ bool ThumbnailPopup::init(int id) {
     });
     m_thumbInfoBtn->toggle(Mod::get()->getSavedValue<bool>("show-info"));
     m_thumbInfoBtn->setVisible(!m_isPreview);
-
     m_thumbInfoBtn->setPosition({m_mainLayer->getContentSize().width - 5, 220});
-
     m_buttonMenu->addChild(m_thumbInfoBtn);
 
     CCSprite* recenterSprite = CCSprite::createWithSpriteFrameName("GJ_undoBtn_001.png");
     CCMenuItemSpriteExtra* recenterBtn = CCMenuItemSpriteExtra::create(recenterSprite, this, menu_selector(ThumbnailPopup::recenter));
-
     recenterBtn->setPosition({5, 5});
     m_buttonMenu->addChild(recenterBtn);
 
@@ -277,7 +266,6 @@ bool ThumbnailPopup::init(int id) {
 
     ButtonSprite* infoSprite = ButtonSprite::create(m_isPreview ? "Submit" : "What's this?");
     m_infoBtn = CCMenuItemSpriteExtra::create(infoSprite, this, menu_selector(ThumbnailPopup::openDiscordServerPopup));
-
     m_infoBtn->setPosition({m_mainLayer->getContentSize().width/2.f, 6});
     m_infoBtn->setVisible(m_isPreview);
     m_infoBtn->setZOrder(3);
@@ -287,7 +275,6 @@ bool ThumbnailPopup::init(int id) {
     m_theFunny->setPosition(m_bgSprite->getPosition());
     m_theFunny->setVisible(m_isPreview);
     m_theFunny->setScale(0.25f);
-
     m_mainLayer->addChild(m_theFunny);
 
     m_loadingCircle->setParentLayer(m_mainLayer);
@@ -296,7 +283,6 @@ bool ThumbnailPopup::init(int id) {
     m_loadingCircle->setScale(1.f);
     m_loadingCircle->ignoreAnchorPointForPosition(false);
     m_loadingCircle->show();
-
 
     if (!m_isPreview){
         m_downloadListener.spawn(
@@ -333,12 +319,11 @@ bool ThumbnailPopup::init(int id) {
     }
 
     this->setMouseEnabled(true);
-
     return true;
 }
 
 void ThumbnailPopup::recenter(CCObject* sender) {
-    if(CCNode* node = m_clippingNode->getChildByID("thumbnail")) {
+    if (CCNode* node = m_clippingNode->getChildByID("thumbnail")) {
         node->setPosition({m_mainLayer->getContentWidth()/2,m_mainLayer->getContentHeight()/2});
         node->stopAllActions();
         float scale = m_maxHeight/node->getContentSize().height;
@@ -367,7 +352,6 @@ void ThumbnailPopup::enableSwapping() {
     btn->setScale(0.9f);
     btn->setPosition({m_mainLayer->getContentSize().width, m_mainLayer->getContentSize().height});
     btn->setID("swap-view-mode-btn");
-
     m_buttonMenu->addChild(btn);
 
     auto label = CCLabelBMFont::create("Viewing your screenshot", "goldFont.fnt");
@@ -385,17 +369,14 @@ void ThumbnailPopup::onDownloadSuccess(Ref<CCTexture2D> const& texture) {
         return;
     }
 
-    // thanks for fucking this up sheepdotcom
     m_downloadBtn->setEnabled(true);
     m_downloadBtn->setColor({255,255,255});
 
     auto image = CCSprite::createWithTexture(texture);
-
     float scale = m_maxHeight/image->getContentSize().height;
     image->setScale(scale);
     image->setUserObject("scale", CCFloat::create(scale));
     image->setPosition({m_mainLayer->getContentWidth()/2, m_mainLayer->getContentHeight()/2});
-
     image->setID("thumbnail");
     m_thumbnail = image;
 
@@ -404,7 +385,6 @@ void ThumbnailPopup::onDownloadSuccess(Ref<CCTexture2D> const& texture) {
 }
 
 void ThumbnailPopup::onDownloadError(std::string const& error) {
-    // thanks for the image cvolton ;)
     CCSprite* image = CCSprite::create("noThumb.png"_spr);
     float scale = m_maxHeight / image->getContentSize().height;
     image->setScale(scale);
@@ -432,33 +412,19 @@ inline std::string toAgoString(int timestamp) {
     auto now = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch());
     auto localtime = geode::localtime(timestamp);
     auto len = std::chrono::duration_cast<std::chrono::seconds>(now - value).count();
-    if (len < 60) {
-        return fmtPlural(len, "second");
-    }
+    if (len < 60) return fmtPlural(len, "second");
     len = std::chrono::duration_cast<std::chrono::minutes>(now - value).count();
-    if (len < 60) {
-        return fmtPlural(len, "minute");
-    }
+    if (len < 60) return fmtPlural(len, "minute");
     len = std::chrono::duration_cast<std::chrono::hours>(now - value).count();
-    if (len < 24) {
-        return fmtPlural(len, "hour");
-    }
+    if (len < 24) return fmtPlural(len, "hour");
     len = std::chrono::duration_cast<std::chrono::days>(now - value).count();
-    if (len < 31) {
-        return doSemiAccurate(fmtPlural(len, "day"),localtime);
-    }
+    if (len < 31) return doSemiAccurate(fmtPlural(len, "day"), localtime);
     len = std::chrono::duration_cast<std::chrono::weeks>(now - value).count();
-    if (len < 4) {
-        return doSemiAccurate(fmtPlural(len, "week"),localtime);
-    }
+    if (len < 4) return doSemiAccurate(fmtPlural(len, "week"), localtime);
     len = std::chrono::duration_cast<std::chrono::months>(now - value).count();
-    if (len < 12) {
-        return doSemiAccurate(fmtPlural(len, "month"),localtime);
-    }
+    if (len < 12) return doSemiAccurate(fmtPlural(len, "month"), localtime);
     len = std::chrono::duration_cast<std::chrono::years>(now - value).count();
-    if (len >= 1) {
-        return doSemiAccurate(fmtPlural(len, "year"),localtime);
-    }
+    if (len >= 1) return doSemiAccurate(fmtPlural(len, "year"), localtime);
     return "";
 }
 
@@ -492,9 +458,7 @@ static std::string readISOTimestamp(matjson::Value const& value) {
 
     auto timeStr = std::move(res).unwrap();
     auto timeRes = parseISOTimestamp(timeStr);
-    if (!timeRes) {
-        return timeStr;
-    }
+    if (!timeRes) return timeStr;
 
     auto time_int = timeRes.unwrap();
     auto tm = geode::localtime(time_int);
@@ -503,12 +467,10 @@ static std::string readISOTimestamp(matjson::Value const& value) {
     if (!ago_string.empty()) {
         if (Mod::get()->getSettingValue<bool>("always-show-accurate-stamps")) {
             return fmt::format("{} ({:%Y-%m-%d at %H:%M})", ago_string, tm);
-        } else {
-            return ago_string;
         }
-    } else {
-        return fmt::format("{:%Y-%m-%d at %H:%M}", tm);
+        return ago_string;
     }
+    return fmt::format("{:%Y-%m-%d at %H:%M}", tm);
 }
 
 void ThumbnailPopup::loadThumbnailInfo() {
@@ -540,7 +502,6 @@ void ThumbnailPopup::loadThumbnailInfo() {
     container->addChild(bg);
     container->addChild(textArea);
     container->addChild(loader);
-
     container->setVisible(Mod::get()->getSavedValue<bool>("show-info"));
 
     this->m_mainLayer->addChild(container);
@@ -555,10 +516,8 @@ void ThumbnailPopup::loadThumbnailInfo() {
             }
 
             auto json = res.json().unwrapOrDefault();
-
             auto uploader = json["username"].asString().unwrapOr("Unknown");
             auto accepter = json["accepted_by_username"].asString().unwrapOr("Unknown");
-
             auto upload_time = readISOTimestamp(json["upload_time"]);
             auto first_upload_time = readISOTimestamp(json["first_upload_time"]);
             auto accepted_time = readISOTimestamp(json["accepted_time"]);
@@ -608,13 +567,12 @@ ThumbnailPopup* ThumbnailPopup::create(int id, std::string filename, std::string
 }
 
 float clip(float n, float lower, float upper) {
-  return std::max(lower, std::min(n, upper));
+    return std::max(lower, std::min(n, upper));
 }
 
 bool ThumbnailPopup::ccTouchBegan(CCTouch* pTouch, CCEvent* event){
     if (m_touches.size() == 1 && m_thumbnail){
         auto firstTouch = *m_touches.begin();
-
         auto firstLoc = firstTouch->getLocation();
         auto secondLoc = pTouch->getLocation();
 
@@ -672,18 +630,10 @@ void ThumbnailPopup::ccTouchEnded(CCTouch* pTouch, CCEvent* event){
         auto thumbnail = m_thumbnail;
         auto scale = thumbnail->getScale();
         if (scale < 0.25f){
-            thumbnail->runAction(
-                CCEaseSineInOut::create(
-                    CCScaleTo::create(0.5f, 0.25f)
-                )
-            );
+            thumbnail->runAction(CCEaseSineInOut::create(CCScaleTo::create(0.5f, 0.25f)));
         }
         if (scale > 4.0f){
-            thumbnail->runAction(
-                CCEaseSineInOut::create(
-                    CCScaleTo::create(0.5f, 4.0f)
-                )
-            );
+            thumbnail->runAction(CCEaseSineInOut::create(CCScaleTo::create(0.5f, 4.0f)));
         }
         wasZooming = false;
     }
@@ -694,7 +644,6 @@ bool ThumbnailPopup::scrollWheel(float y, float x) {
     if (!thumbnail) return false;
 
     constexpr float zoomSpeed = 0.01f;
-
     float oldScale = thumbnail->getScale();
     float newScale = oldScale * std::pow(1.f + zoomSpeed, -y);
     newScale = clip(newScale, 0.25f, 6.f);

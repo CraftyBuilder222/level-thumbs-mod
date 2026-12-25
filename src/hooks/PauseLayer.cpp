@@ -10,13 +10,13 @@
 #include "../utils/RenderTexture.hpp"
 #include "../utils/SubmissionNotes.hpp"
 
-#include <prevter.imageplus/include/api.hpp>
+#include <prevter.imageplus/api.hpp>
 
 using namespace geode::prelude;
 
 class $modify(LTPlayLayer, PlayLayer) {
     struct Fields {
-        async::TaskHolder<web::WebResponse> isPendingCheck;
+        TaskHolder<web::WebResponse> isPendingCheck;
         std::optional<uint32_t> lastDeathTick;
         uint32_t pendingCount = 0;
     };

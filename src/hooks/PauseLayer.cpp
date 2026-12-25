@@ -16,7 +16,7 @@ using namespace geode::prelude;
 
 class $modify(LTPlayLayer, PlayLayer) {
     struct Fields {
-        TaskHolder<web::WebResponse> isPendingCheck;
+        async::TaskHolder<web::WebResponse> isPendingCheck;
         std::optional<uint32_t> lastDeathTick;
         uint32_t pendingCount = 0;
     };

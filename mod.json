@@ -169,7 +169,7 @@
     },
     "dependencies": {
         "geode.node-ids": ">=1.25.0",
-        "dankmeme.argon": ">=2.0.0",
+        "dankmeme.argon": ">=2.0.0-beta.1",
         "prevter.imageplus": ">=1.0.0",
         "eclipse.eclipse-menu": {
             "version": ">=1.9.2",

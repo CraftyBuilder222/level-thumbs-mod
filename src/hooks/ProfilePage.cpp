@@ -10,7 +10,7 @@ using namespace geode::prelude;
 
 class $modify(ProfilePageHook,ProfilePage) {
     struct Fields {
-        TaskHolder<AuthManager::BadgeResult> m_userInfoListener;
+        async::TaskHolder<AuthManager::BadgeResult> m_userInfoListener;
     };
 
     void addBadge(ThumbnailRole role) {

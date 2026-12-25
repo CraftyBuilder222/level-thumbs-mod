@@ -50,8 +50,8 @@ protected:
         }
 
         if (scroll) {
-            m_scrollSize = {width - 40.f, height - 110.f};
-            m_scrollPos = {20.f, 65.f};
+            m_scrollSize = cocos2d::CCSize{width - 40.f, height - 110.f};
+            m_scrollPos = cocos2d::CCPoint{20.f, 65.f};
             m_scrollLayer = geode::ScrollLayer::create(m_scrollSize);
             m_scrollLayer->setPosition(m_scrollPos);
 

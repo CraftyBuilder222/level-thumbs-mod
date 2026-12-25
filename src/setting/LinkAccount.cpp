@@ -53,7 +53,7 @@ struct geode::SettingTypeForValueType<MyCustomEnum> {
 class LinkAccountSettingNode : public SettingValueNodeV3<LinkAccountSetting> {
 protected:
     TextInput* m_linkTokenInput = nullptr;
-    TaskHolder<AuthManager::LinkResult> m_linkListener;
+    async::TaskHolder<AuthManager::LinkResult> m_linkListener;
 
     bool init(std::shared_ptr<LinkAccountSetting> setting, float width) {
         if (!SettingValueNodeV3::init(std::move(setting), width))

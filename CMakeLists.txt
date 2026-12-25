@@ -21,7 +21,7 @@ endif()
 
 add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)
 
-# Argon 2.0+ подключается через зависимость мода dankmeme.argon в mod.json
+# Argon 2.0+ поставляется как Geode-мод (dankmeme.argon.geode), а не через CPMAddPackage
 
 # read version from mod.json and set as define
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/mod.json" MOD_JSON_CONTENTS)

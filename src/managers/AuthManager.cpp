@@ -4,7 +4,7 @@
 #include <Geode/Result.hpp>
 #include <matjson.hpp>
 #include <string>
-#include <dankmeme.argon/include/argon.hpp> // сверить путь заголовка актуального dankmeme.argon v2
+#include <argon/argon.hpp>
 #include <Geode/modify/AccountHelpLayer.hpp>
 #include <Geode/ui/Notification.hpp>
 #include <Geode/utils/web.hpp>
@@ -83,6 +83,20 @@ AuthManager::UploadFuture AuthManager::uploadThumbnail(std::filesystem::path fil
         GEODE_CO_UNWRAP(co_await this->login());
     }
 
+    if (m_serverMetadata.has_value()) {
+        auto data = co_await async::waitForMainThread<argon::AccountData>([] {
+            return argon::getGameAccountData();
+        });
+
+        if (!data->valid()) {
+            co_return Err("Invalid account data");
+        }
+
+        if (data->serverUrl != m_serverMetadata->gdBaseUrl) {
+            co_return Err("Incompatible Geometry Dash server URL: <cr>{}</c> (expected <cy>{}</c>)", data->serverUrl, m_serverMetadata->gdBaseUrl);
+        }
+    }
+
     if (onProgress) onProgress("Uploading...");
 
     GEODE_CO_UNWRAP_INTO(auto readRes, file::readBinary(filename));
@@ -106,14 +120,13 @@ AuthManager::UploadFuture AuthManager::uploadThumbnail(std::filesystem::path fil
 
     if (code == 401 || code == 498) {
         Mod::get()->getSaveContainer().erase("token");
-        argon::clearToken();
     }
 
     auto err = getErrorMessage(res);
 
     switch (code) {
-        case 400: co_return Err("<cr>{}</c>", err);
-        case 423: {
+        case 400: co_return Err("<cr>{}</c>", err); // bad request: invalid image, broken notes
+        case 423: { // locked
             if (auto reasonRes = res.json().unwrapOrDefault()["reason"].asString()) {
                 co_return Err(
                     "Submissions are currently <cr>locked</c> for this level.\nReason: <cy>{}</c>",
@@ -122,10 +135,10 @@ AuthManager::UploadFuture AuthManager::uploadThumbnail(std::filesystem::path fil
             }
             co_return Err("Submissions are currently <cr>locked</c> for this level.");
         }
-        case 403: [[fallthrough]];
-        case 426: [[fallthrough]];
-        case 429: [[fallthrough]];
-        case 503: co_return Err(std::move(err));
+        case 403: [[fallthrough]]; // forbidden: user banned
+        case 426: [[fallthrough]]; // upgrade required: mod/gd outdated
+        case 429: [[fallthrough]]; // too many requests: ran out of energy
+        case 503: co_return Err(std::move(err)); // service unavailable: server down
         default: break;
     }
 
@@ -265,6 +278,7 @@ Result<> AuthManager::validateModCompats() const {
         return Ok();
     }
 
+    // check for banned mods
     {
         StringBuffer<> buf("Thumbnails <cr>can not be taken</c> due to the following mods being enabled:\n");
 
@@ -281,6 +295,7 @@ Result<> AuthManager::validateModCompats() const {
         }
     }
 
+    // check for banned settings
     {
         StringBuffer<> buf("Thumbnails <cr>can not be taken</c> due to the following settings being enabled:\n");
 
@@ -312,13 +327,24 @@ AuthManager::LoginFuture AuthManager::login() {
         co_return Err("Not logged into Geometry Dash account!");
     }
 
-    if (m_serverMetadata.has_value() && !m_serverMetadata->argonBaseUrl.empty()) {
-        argon::overrideArgonServer(m_serverMetadata->argonBaseUrl);
+    auto data = co_await async::waitForMainThread<argon::AccountData>([] {
+        return argon::getGameAccountData();
+    });
+
+    if (!data->valid()) {
+        co_return Err("Argon authentication failed: <cr>invalid game data</r>");
     }
 
-    auto argonRes = co_await argon::startAuth();
+    if (m_serverMetadata.has_value()) {
+        if (data->serverUrl != m_serverMetadata->gdBaseUrl) {
+            co_return Err("Incompatible Geometry Dash server URL: <cr>{}</c> (expected <cy>{}</c>)", data->serverUrl, m_serverMetadata->gdBaseUrl);
+        }
+
+        GEODE_CO_UNWRAP(argon::setServerUrl(m_serverMetadata->argonBaseUrl));
+    }
+
+    auto argonRes = co_await argon::startAuth(data.value());
     if (!argonRes) {
-        argon::clearToken();
         co_return Err(fmt::format("Argon auth error: {}", argonRes.unwrapErr()));
     }
 
@@ -357,7 +383,6 @@ class $modify(AccountHelpLayer) {
     void FLAlert_Clicked(FLAlertLayer* p0, bool p1) override {
         if (p0->getTag() == 4 && p1){
             Mod::get()->getSaveContainer().erase("token");
-            argon::clearToken();
         }
         AccountHelpLayer::FLAlert_Clicked(p0, p1);
     }
@@ -366,7 +391,6 @@ class $modify(AccountHelpLayer) {
 $on_mod(Loaded) {
     listenForSettingChanges<std::string>("level-thumbnails-api", [](std::string value) {
         Mod::get()->getSaveContainer().erase("token");
-        argon::clearToken();
     });
 
     AuthManager::get().initialSync();

@@ -20,9 +20,9 @@ protected:
     bool wasZooming = false;
     bool m_usedSwap = false;
 
-    TaskHolder<ThumbnailManager::FetchResult> m_downloadListener;
-    TaskHolder<web::WebResponse> m_infoListener;
-    TaskHolder<AuthManager::UploadResult> m_uploadListener;
+    async::TaskHolder<ThumbnailManager::FetchResult> m_downloadListener;
+    async::TaskHolder<web::WebResponse> m_infoListener;
+    async::TaskHolder<AuthManager::UploadResult> m_uploadListener;
 
     LoadingCircle* m_loadingCircle = LoadingCircle::create();
     CCMenuItemSpriteExtra* m_downloadBtn = nullptr;

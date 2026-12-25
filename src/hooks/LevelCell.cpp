@@ -10,7 +10,7 @@ namespace globed { class NewLevelCell : public LevelCell {}; }
 
 class $modify(ThumbnailLevelCell, LevelCell) {
     struct Fields {
-        TaskHolder<ThumbnailManager::FetchResult> m_fetchListener;
+        async::TaskHolder<ThumbnailManager::FetchResult> m_fetchListener;
         std::shared_ptr<std::monostate> m_cancelToken = std::make_shared<std::monostate>();
         CCLabelBMFont* m_progressLabel = nullptr;
         LoadingSpinner* m_spinner = nullptr;

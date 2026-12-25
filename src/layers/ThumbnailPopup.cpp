@@ -1,6 +1,6 @@
 #include "ThumbnailPopup.hpp"
 #include <chrono>
-#include <argon/argon.hpp>
+#include <dankmeme.argon/include/argon.hpp> // сверить путь заголовка актуального dankmeme.argon v2
 #include <fmt/format.h>
 #include <Geode/Geode.hpp>
 #include <Geode/cocos/textures/CCTextureCache.h>
@@ -48,7 +48,9 @@ public:
             return false;
 
         this->setTitle("Edit submission note");
-        static_cast<AnchorLayoutOptions*>(m_title->getLayoutOptions())->setOffset({0, -25});
+        if (auto opts = typeinfo_cast<AnchorLayoutOptions*>(m_title->getLayoutOptions())) {
+            opts->setOffset({0, -25});
+        }
 
         m_currentNote = std::move(currentNote);
         m_onSubmit = std::move(onSubmit);
